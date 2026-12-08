@@ -19,7 +19,7 @@ on:
       device:
         description: "机型（all=全部4款）"
         required: true
-        default: all
+        default: pt1500-h10
         type: choice
         options:
           - all
@@ -43,8 +43,8 @@ on:
         options:
           - "true"
           - "false"
-  schedule:
-    - cron: "0 18 * * 0"
+  # schedule:
+  #   - cron: "0 18 * * 0"
   push:
     branches: [main]
     paths:
@@ -70,7 +70,7 @@ jobs:
       - name: Resolve matrix
         id: set
         env:
-          SELECTED: ${{ inputs.device || 'all' }}
+          SELECTED: ${{ inputs.device || 'pt1500-h10' }}
         run: |
           set -euo pipefail
           ALL='[
