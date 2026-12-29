@@ -162,11 +162,11 @@ jobs:
           cd "$CACHE_ROOT"
           SAFE_REF=$(printf '%s' "$UPSTREAM_REF" | tr -c 'A-Za-z0-9._-' '-')
           COMMIT=$(git rev-parse --short HEAD)
-          KEY="rtl9617c-${SOURCE_SLUG}-${SAFE_REF}-${COMMIT}"
+          KEY="taurus-${SOURCE_SLUG}-${SAFE_REF}-${COMMIT}"
           echo "key=${KEY}" >> "$GITHUB_OUTPUT"
-          echo "restore=rtl9617c-${SOURCE_SLUG}-${SAFE_REF}-" >> "$GITHUB_OUTPUT"
-          echo "dl-key=rtl9617c-${SOURCE_SLUG}-dl-${SAFE_REF}-$(date +%Y%W)" >> "$GITHUB_OUTPUT"
-          echo "dl-restore=rtl9617c-${SOURCE_SLUG}-dl-${SAFE_REF}-" >> "$GITHUB_OUTPUT"
+          echo "restore=taurus-${SOURCE_SLUG}-${SAFE_REF}-" >> "$GITHUB_OUTPUT"
+          echo "dl-key=taurus-${SOURCE_SLUG}-dl-${SAFE_REF}-$(date +%Y%W)" >> "$GITHUB_OUTPUT"
+          echo "dl-restore=taurus-${SOURCE_SLUG}-dl-${SAFE_REF}-" >> "$GITHUB_OUTPUT"
           echo "safe_ref=${SAFE_REF}" >> "$GITHUB_OUTPUT"
           echo "commit=${COMMIT}" >> "$GITHUB_OUTPUT"
           echo "缓存键: ${KEY}"
@@ -175,9 +175,9 @@ jobs:
             "$GITHUB_WORKSPACE/configs/${{ matrix.profile }}.config" \
             "$GITHUB_WORKSPACE/scripts/diy-part1.sh" \
             "$GITHUB_WORKSPACE/scripts/diy-part2.sh" 2>/dev/null | sha256sum | cut -c1-10)
-          BD_KEY="rtl9617c-${SOURCE_SLUG}-builddir-${SAFE_REF}-${COMMIT}-${{ matrix.key }}-${CFG_HASH}"
+          BD_KEY="taurus-${SOURCE_SLUG}-builddir-${SAFE_REF}-${COMMIT}-${{ matrix.key }}-${CFG_HASH}"
           echo "builddir-key=${BD_KEY}" >> "$GITHUB_OUTPUT"
-          echo "builddir-restore=rtl9617c-${SOURCE_SLUG}-builddir-${SAFE_REF}-${{ matrix.key }}-" >> "$GITHUB_OUTPUT"
+          echo "builddir-restore=taurus-${SOURCE_SLUG}-builddir-${SAFE_REF}-${{ matrix.key }}-" >> "$GITHUB_OUTPUT"
           echo "build_dir 缓存键: ${BD_KEY}"
 
       - name: Restore build cache
@@ -363,7 +363,7 @@ jobs:
               try_build "verbose" -j1 V=s
             fi
           fi
-          FIRMWARE_DIR=bin/targets/rtl9617c/generic
+          FIRMWARE_DIR=bin/targets/taurus/generic
           ITB_COUNT=$(find "$FIRMWARE_DIR" -maxdepth 1 -name '*.itb' -type f 2>/dev/null | wc -l)
           if [ "$ITB_COUNT" -lt 1 ]; then
             echo "::group::失败定位"
@@ -412,7 +412,7 @@ jobs:
         id: organize
         if: ${{ steps.compile.outputs.status == 'success' }}
         run: |
-          cd "$CACHE_ROOT/bin/targets/rtl9617c/generic"
+          cd "$CACHE_ROOT/bin/targets/taurus/generic"
           rm -rf packages
           echo "FIRMWARE=$PWD" >> "$GITHUB_ENV"
           echo "status=success" >> "$GITHUB_OUTPUT"
