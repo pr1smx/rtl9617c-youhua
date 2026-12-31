@@ -54,3 +54,18 @@ grep -q '^CONFIG_PACKAGE_luci-app-passwall=y' .config || \
   echo "::warning::luci-app-passwall 界面未启用"
 grep -q '^CONFIG_PACKAGE_luci-app-openclash=y' .config || \
   echo "::warning::luci-app-openclash 界面未启用"
+
+# ---- eBPF / BTF / daed 校验 ----
+for sym in \
+  CONFIG_USE_LLVM_HOST=y \
+  CONFIG_KERNEL_DEBUG_INFO_BTF=y \
+  CONFIG_KERNEL_KPROBES=y \
+  CONFIG_PACKAGE_daed=y \
+  CONFIG_PACKAGE_luci-app-daed=y; do
+  grep -q "^${sym}$" .config || {
+    echo "::error::defconfig 校验失败，缺少 ${sym}"
+    grep -E 'USE_LLVM|BPF_TOOLCHAIN|DEBUG_INFO_BTF|KPROBES|PACKAGE_daed' .config | head -n 40 || true
+    exit 1
+  }
+done
+echo "eBPF / BTF / daed 校验通过"
