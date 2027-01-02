@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Run make defconfig once, then verify target/subtarget/profile selection
-# and that proxy plugin cores are NOT selected (user downloads them himself).
+# Run make defconfig once, then verify target/subtarget/profile selection,
+# removed packages stay excluded, and required services/eBPF options are enabled.
 set -euo pipefail
 
 SRC="${1:-$(pwd)}"
@@ -22,50 +22,36 @@ fi
 
 echo "配置校验通过: $(grep '^CONFIG_TARGET_taurus_generic_DEVICE_.*=y' .config)"
 
-# ---- 代理核心检查：这些不该被编进固件，体积大头 ----
-# luci-app-openclash 只装界面，clash 核心本来就不在固件里
-# passwall 的 INCLUDE_* 若被打开会带入 xray/sing-box 等核心，这里强制校验
-CORE_SYMS=(
-  "PACKAGE_luci-app-passwall_INCLUDE_Xray"
-  "PACKAGE_luci-app-passwall_INCLUDE_SingBox"
-  "PACKAGE_luci-app-passwall_INCLUDE_Shadowsocks_Rust_Client"
-  "PACKAGE_luci-app-passwall_INCLUDE_ShadowsocksR_Libev_Client"
-  "PACKAGE_luci-app-passwall_INCLUDE_V2ray_Plugin"
-  "PACKAGE_luci-app-passwall_INCLUDE_Simple_Obfs"
-  "PACKAGE_luci-app-passwall_INCLUDE_Geoview"
-  "PACKAGE_luci-app-passwall_INCLUDE_SmartDNS"
-  "PACKAGE_luci-app-passwall_INCLUDE_Haproxy"
-)
-BAD=""
-for s in "${CORE_SYMS[@]}"; do
-  if grep -q "^CONFIG_${s}=y" .config; then
-    BAD="${BAD} ${s}"
+# ---- 已移除包校验：确保不会被意外重新选中 ----
+for sym in \
+  CONFIG_PACKAGE_luci-app-openclash=y \
+  CONFIG_PACKAGE_udp2raw=y \
+  CONFIG_PACKAGE_udpspeeder=y; do
+  if grep -q "^${sym}$" .config; then
+    echo "::error::defconfig 校验失败，已移除的包仍被选中：${sym}"
+    exit 1
   fi
 done
-if [ -n "$BAD" ]; then
-  echo "::warning::以下 PassWall 核心被意外选中（会增大固件）:${BAD}"
-  echo "::warning::如需精简，请确认 configs/common.config 中对应 INCLUDE_*=n"
-else
-  echo "代理核心校验通过：passwall/openclash 均未编译核心（用户自行下载）"
-fi
+echo "已移除包校验通过：openclash / udp2raw / udpspeeder 均未启用"
 
-# 确认两个界面包本身已启用
-grep -q '^CONFIG_PACKAGE_luci-app-passwall=y' .config || \
-  echo "::warning::luci-app-passwall 界面未启用"
-grep -q '^CONFIG_PACKAGE_luci-app-openclash=y' .config || \
-  echo "::warning::luci-app-openclash 界面未启用"
-
-# ---- eBPF / BTF / daed 校验 ----
+# ---- eBPF / BTF / 保留服务校验 ----
 for sym in \
   CONFIG_USE_LLVM_HOST=y \
   CONFIG_KERNEL_DEBUG_INFO_BTF=y \
   CONFIG_KERNEL_KPROBES=y \
   CONFIG_PACKAGE_daed=y \
-  CONFIG_PACKAGE_luci-app-daed=y; do
+  CONFIG_PACKAGE_luci-app-daed=y \
+  CONFIG_PACKAGE_luci-app-atv-mdns-relay=y \
+  CONFIG_PACKAGE_banip=y \
+  CONFIG_PACKAGE_luci-app-banip=y \
+  CONFIG_PACKAGE_ddns-go=y \
+  CONFIG_PACKAGE_luci-app-ddns-go=y \
+  CONFIG_PACKAGE_rustdesk-server=y \
+  CONFIG_PACKAGE_luci-app-rustdesk-server=y; do
   grep -q "^${sym}$" .config || {
     echo "::error::defconfig 校验失败，缺少 ${sym}"
-    grep -E 'USE_LLVM|BPF_TOOLCHAIN|DEBUG_INFO_BTF|KPROBES|PACKAGE_daed' .config | head -n 40 || true
+    grep -E 'USE_LLVM|BPF_TOOLCHAIN|DEBUG_INFO_BTF|KPROBES|PACKAGE_daed|atv-mdns-relay|banip|ddns-go|rustdesk-server' .config | head -n 40 || true
     exit 1
   }
 done
-echo "eBPF / BTF / daed 校验通过"
+echo "eBPF / BTF / daed / atv-mdns-relay / banip / ddns-go / rustdesk-server 校验通过"
